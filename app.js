@@ -148,4 +148,132 @@ document.addEventListener('DOMContentLoaded', () => {
       window.scrollTo({ top: y, behavior: 'smooth' });
     });
   });
+
+  // --- QUIZ LOGIC ---
+  if (typeof quizData !== 'undefined' && quizData.length > 0) {
+    // 1. Floating Action Button
+    const quizFab = document.createElement('button');
+    quizFab.className = 'quiz-fab';
+    quizFab.innerHTML = 'اختبر معلوماتك 📝';
+    document.body.appendChild(quizFab);
+
+    // 2. Quiz Modal Container
+    const quizModal = document.createElement('div');
+    quizModal.className = 'quiz-modal';
+    quizModal.innerHTML = `
+      <div class="quiz-container">
+        <button class="close-quiz-btn">&times;</button>
+        <div id="quiz-content"></div>
+      </div>
+    `;
+    document.body.appendChild(quizModal);
+
+    // 3. Quiz State
+    let currentQuestionIndex = 0;
+    let score = 0;
+    const contentEl = document.getElementById('quiz-content');
+    const closeBtn = quizModal.querySelector('.close-quiz-btn');
+
+    function openQuiz() {
+      currentQuestionIndex = 0;
+      score = 0;
+      quizModal.classList.add('active');
+      document.body.style.overflow = 'hidden'; // prevent background scrolling
+      loadQuestion();
+    }
+
+    function closeQuiz() {
+      quizModal.classList.remove('active');
+      document.body.style.overflow = '';
+    }
+
+    function loadQuestion() {
+      contentEl.innerHTML = `
+          <div class="quiz-header">
+            <h3>اختبار النازية</h3>
+            <p>أجب عن الأسئلة التالية لاختبار ما تعلمته</p>
+          </div>
+          <div class="quiz-body">
+            <div class="quiz-question" id="quiz-question-text"></div>
+            <div class="quiz-options" id="quiz-options-container"></div>
+            <div class="quiz-footer">
+              <span class="quiz-score-text" id="quiz-progress-text"></span>
+              <button class="quiz-next-btn" id="quiz-next-btn">التالي</button>
+            </div>
+          </div>
+      `;
+
+      const qEl = document.getElementById('quiz-question-text');
+      const optsEl = document.getElementById('quiz-options-container');
+      const progEl = document.getElementById('quiz-progress-text');
+      const nxtBtn = document.getElementById('quiz-next-btn');
+      
+      const q = quizData[currentQuestionIndex];
+      qEl.textContent = q.question;
+      progEl.textContent = `السؤال ${currentQuestionIndex + 1} / ${quizData.length}`;
+      
+      let answered = false;
+
+      q.options.forEach((opt, index) => {
+        const btn = document.createElement('button');
+        btn.className = 'quiz-btn';
+        btn.textContent = opt;
+        btn.onclick = () => {
+          if (answered) return;
+          answered = true;
+          const allBtns = optsEl.querySelectorAll('.quiz-btn');
+          allBtns.forEach(b => b.disabled = true);
+          
+          if (index === q.answer) {
+            btn.classList.add('correct');
+            score++;
+          } else {
+            btn.classList.add('wrong');
+            allBtns[q.answer].classList.add('correct');
+          }
+          nxtBtn.classList.add('visible');
+        };
+        optsEl.appendChild(btn);
+      });
+
+      nxtBtn.addEventListener('click', () => {
+        currentQuestionIndex++;
+        if (currentQuestionIndex < quizData.length) {
+          loadQuestion();
+        } else {
+          showResults();
+        }
+      });
+    }
+
+    function showResults() {
+      let resultIcon = score === quizData.length ? '🏆' : (score > quizData.length / 2 ? '⭐' : '📚');
+      let resultMessage = score === quizData.length ? 'ممتاز! لقد استوعبت كل التفاصيل بعناية.' : 
+                         (score > quizData.length / 2 ? 'جيد جداً! لديك معرفة قوية بالتاريخ.' : 'حاول مرة أخرى لتحسين معلوماتك التاريخية.');
+
+      contentEl.innerHTML = `
+        <div class="quiz-result-container">
+          <div class="quiz-result-icon">${resultIcon}</div>
+          <h3 class="quiz-result-title">النتيجة النهائية</h3>
+          <p class="quiz-result-desc">${resultMessage}</p>
+          <div style="font-size: 3rem; color: var(--accent-gold); font-weight: bold; font-family: var(--font-heading); margin-bottom: 1.5rem;">
+            ${score} / ${quizData.length}
+          </div>
+          <button class="quiz-restart-btn" id="quiz-restart-btn">إعادة الاختبار</button>
+        </div>
+      `;
+
+      document.getElementById('quiz-restart-btn').addEventListener('click', () => {
+        currentQuestionIndex = 0;
+        score = 0;
+        loadQuestion();
+      });
+    }
+
+    quizFab.addEventListener('click', openQuiz);
+    closeBtn.addEventListener('click', closeQuiz);
+    quizModal.addEventListener('click', (e) => {
+      if (e.target === quizModal) closeQuiz();
+    });
+  }
 });
